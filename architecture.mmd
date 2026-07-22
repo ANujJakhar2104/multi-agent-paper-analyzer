@@ -1,0 +1,36 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	boss_start(boss_start)
+	analyzer(analyzer)
+	review_analysis(review_analysis)
+	summary_generator(summary_generator)
+	review_summary(review_summary)
+	citation_extractor(citation_extractor)
+	review_citations(review_citations)
+	key_insights(key_insights)
+	review_insights(review_insights)
+	boss_combine(boss_combine)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> boss_start;
+	analyzer --> review_analysis;
+	boss_combine --> __end__;
+	boss_start --> analyzer;
+	citation_extractor --> review_citations;
+	key_insights --> review_insights;
+	summary_generator --> review_summary;
+	review_analysis -.-> analyzer;
+	review_analysis -.-> summary_generator;
+	review_summary -.-> summary_generator;
+	review_summary -.-> citation_extractor;
+	review_citations -.-> citation_extractor;
+	review_citations -.-> key_insights;
+	review_insights -.-> key_insights;
+	review_insights -.-> boss_combine;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

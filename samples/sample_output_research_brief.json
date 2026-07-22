@@ -1,0 +1,69 @@
+{
+  "metadata": {
+    "title": "Adaptive Chunk Retrieval for Long-Context Question Answering",
+    "authors": ["Anonymous Authors"],
+    "year": "2026",
+    "venue": "Synthetic sample paper (test fixture)"
+  },
+  "research_analysis": {
+    "problem_statement": "Fixed-size chunking in retrieval-augmented generation forces a tradeoff between retrieval precision and contextual coherence, since a single chunk size cannot serve both narrow factual queries and queries needing broader surrounding context.",
+    "methodology": "Adaptive Chunk Retrieval (ACR) indexes documents at the sentence level using a dense bi-encoder, retrieves top-N seed sentences per query, then greedily expands each seed outward while relevance to the query stays above a tuned threshold (delta=0.04), producing variable-length chunks that are deduplicated and re-ranked with a cross-encoder before the top-k are passed to the generator.",
+    "experiments": "Evaluated on NarrativeQA, QASPER, and a newly introduced benchmark (ManualQA, 1,200 QA pairs over industrial equipment manuals) against fixed chunking at 256/512/1024 tokens and a recursive character-splitting baseline, using an identical 70B-parameter generator across all conditions, measuring answer F1, generator token count, and end-to-end latency.",
+    "key_findings": [
+      "ACR improves average answer F1 by 6.1 points over the best fixed-chunking baseline (512 tokens), with the largest gain (+9.4 F1) on ManualQA.",
+      "Average tokens passed to the generator drop by 34% relative to the 512-token baseline.",
+      "End-to-end latency decreases by 18% despite the added cost of the expansion step.",
+      "Removing cross-encoder re-ranking costs 2.3 F1 points.",
+      "A delta threshold tuned on one dataset transfers to others within 0.5 F1 of per-dataset tuning."
+    ]
+  },
+  "executive_summary": "Retrieval-augmented generation systems usually chunk documents into fixed-size windows, which forces a tradeoff between precise retrieval and coherent context. This paper introduces Adaptive Chunk Retrieval (ACR), which indexes documents at the sentence level and builds chunks dynamically at query time by expanding around high-relevance seed sentences until relevance drops past a tuned threshold. Evaluated on NarrativeQA, QASPER, and a new benchmark called ManualQA built from industrial equipment manuals, ACR improves answer F1 by 6.1 points on average over the strongest fixed-chunking baseline, with the biggest gain on ManualQA, where answers often require connecting a short instruction to a distant caveat. ACR also cuts generator token usage by 34% and end-to-end latency by 18%. Ablations show cross-encoder re-ranking matters (removing it costs 2.3 F1) and that the method's threshold generalizes reasonably well across datasets without per-dataset retuning. The main limitation is added retrieval-time cost and reduced reliability on non-prose content like tables and diagrams.",
+  "citations": [
+    {
+      "text": "Lewis, P. et al. (2020). Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. NeurIPS.",
+      "context": "Foundational RAG framework this paper builds retrieval strategy improvements on top of."
+    },
+    {
+      "text": "Karpukhin, V. et al. (2020). Dense Passage Retrieval for Open-Domain Question Answering. EMNLP.",
+      "context": "Dense retrieval approach underlying the bi-encoder used for sentence-level indexing."
+    },
+    {
+      "text": "Kamradt, G. (2024). Semantic Chunking for Retrieval Systems.",
+      "context": "Prior semantic chunking work that still fixes chunk boundaries at indexing time, contrasted with ACR's query-time approach."
+    },
+    {
+      "text": "Khattab, O. and Zaharia, M. (2020). ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT. SIGIR.",
+      "context": "Alternative to chunking that matches at token level but with higher index storage cost."
+    },
+    {
+      "text": "Izacard, G. and Grave, E. (2021). Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering. EACL.",
+      "context": "Prior work on passage expansion, which ACR extends with a learned per-query stopping rule."
+    },
+    {
+      "text": "Asai, A. et al. (2023). Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection.",
+      "context": "Related adaptive-retrieval-depth method that varies chunk count rather than chunk size."
+    }
+  ],
+  "key_insights": {
+    "takeaways": [
+      "Decoupling index granularity (sentence-level) from retrieval granularity (query-time variable chunks) can outperform committing to a chunk size upfront.",
+      "Query-time expansion with a relevance-drop stopping rule is a lightweight way to get variable-length context without training a separate chunk-boundary model.",
+      "Cross-encoder re-ranking after expansion is not optional — it accounts for a meaningful share of the quality gain."
+    ],
+    "practical_applications": [
+      "RAG systems over technical documentation with heavy cross-referencing (manuals, legal text) are likely to see above-average gains, based on the ManualQA results.",
+      "Teams optimizing for both cost and quality can use ACR-style expansion to cut generator token usage while improving F1, rather than treating cost and quality as strictly competing.",
+      "The tuned delta threshold transferring across datasets suggests teams may not need extensive per-corpus retuning to adopt this approach."
+    ],
+    "limitations": [
+      "Expansion step adds retrieval-time latency, though the paper reports this is offset by reduced generator context.",
+      "Relies on reliable sentence segmentation, which the authors note is weaker for tables, code blocks, and heavily formatted technical content such as wiring diagrams."
+    ]
+  },
+  "review_scores": {
+    "analysis": 9,
+    "summary": 8,
+    "citations": 9,
+    "insights": 8
+  }
+}
