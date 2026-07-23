@@ -65,18 +65,14 @@ async def fetch_pdf_from_url(url: str) -> bytes:
         return resp.content
 
 
-def truncate_for_context(text: str, max_chars: int = 45_000) -> str:
-    """
-    Groq's context window is generous but not infinite, and long papers
-    (with full appendices) can blow past sane prompt budgets. We keep the
-    intro/methods/results-heavy front matter and the references section
-    (needed by the Citation Extractor), trimming the middle if oversized.
-    """
-    if len(text) <= max_chars:
+# Find this function in agents.py and update the limit to 16000
+def truncate_for_context(text: str, limit: int = 100000) -> str:
+    if len(text) <= limit:
         return text
 
-    head_budget = int(max_chars * 0.75)
-    tail_budget = max_chars - head_budget
+    head_budget = int(limit * 0.75)
+    tail_budget = limit - head_budget
     head = text[:head_budget]
     tail = text[-tail_budget:]
+    
     return f"{head}\n\n[... content truncated for length ...]\n\n{tail}"

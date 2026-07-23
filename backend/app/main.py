@@ -14,9 +14,10 @@ import logging
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
+
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv()  # must run before graph/llm_client read GROQ_API_KEY from os.environ
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
