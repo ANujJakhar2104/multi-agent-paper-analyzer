@@ -42,7 +42,7 @@ export default function UploadForm({
             key={m}
             type="button"
             onClick={() => setMode(m)}
-            className={`px-3 py-2 text-sm font-mono-tag -mb-px border-b-2 transition-colors ${
+            className={`px-4 py-2.5 text-base font-mono-tag -mb-px border-b-2 transition-colors ${
               mode === m
                 ? "border-[var(--accent)] text-[var(--accent)]"
                 : "border-transparent text-[var(--ink-soft)] hover:text-[var(--ink)]"
@@ -55,7 +55,7 @@ export default function UploadForm({
 
       {mode === "file" && (
         <label
-          className="flex flex-col items-center justify-center gap-2 rounded border-2 border-dashed py-10 cursor-pointer transition-colors hover:bg-[var(--accent-soft)]"
+          className="flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed py-16 cursor-pointer transition-colors hover:bg-[var(--accent-soft)]"
           style={{ borderColor: "var(--paper-line)" }}
         >
           <input
@@ -64,7 +64,7 @@ export default function UploadForm({
             className="hidden"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
-          <span className="text-sm text-[var(--ink-soft)]">
+          <span className="text-base text-[var(--ink-soft)]">
             {file ? file.name : "Drop a paper PDF here, or click to browse"}
           </span>
         </label>
@@ -76,7 +76,7 @@ export default function UploadForm({
           placeholder="https://arxiv.org/pdf/xxxx.xxxxx"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          className="w-full rounded border px-3 py-2 text-sm bg-transparent"
+          className="w-full rounded-lg border px-4 py-3 text-base bg-transparent"
           style={{ borderColor: "var(--paper-line)" }}
         />
       )}
@@ -86,8 +86,8 @@ export default function UploadForm({
           placeholder="Paste the paper's text here…"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          rows={8}
-          className="w-full rounded border px-3 py-2 text-sm bg-transparent"
+          rows={9}
+          className="w-full rounded-lg border px-4 py-3 text-base bg-transparent"
           style={{ borderColor: "var(--paper-line)" }}
         />
       )}
@@ -97,7 +97,7 @@ export default function UploadForm({
       <button
         type="submit"
         disabled={disabled}
-        className="w-full rounded py-2.5 font-mono-tag text-sm text-white transition-opacity disabled:opacity-50"
+        className="w-full rounded-lg py-3.5 font-mono-tag text-base text-white transition-opacity disabled:opacity-50"
         style={{ backgroundColor: "var(--accent)" }}
       >
         {disabled ? "Analyzing…" : "Run the crew →"}

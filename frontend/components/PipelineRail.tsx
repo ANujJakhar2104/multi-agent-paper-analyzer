@@ -38,7 +38,7 @@ export default function PipelineRail({
     <div className="relative">
       {/* the spine */}
       <div
-        className="absolute left-[15px] top-6 bottom-6 w-px"
+        className="absolute left-[17px] top-6 bottom-6 w-px"
         style={{ backgroundColor: "var(--paper-line)" }}
         aria-hidden
       />
@@ -111,9 +111,9 @@ function RailNode({
   isLast?: boolean;
 }) {
   return (
-    <div className="relative flex gap-4 pb-7 last:pb-0">
+    <div className="relative flex gap-4 pb-8 last:pb-0">
       <div
-        className={`relative z-10 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 font-mono-tag text-xs transition-colors ${
+        className={`relative z-10 mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 font-mono-tag text-sm transition-colors ${
           complete
             ? "border-[var(--good)] bg-[var(--good-soft)] text-[var(--good)]"
             : active
@@ -125,10 +125,10 @@ function RailNode({
       </div>
       <div className="flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="font-serif-display text-[15px]">{label}</span>
+          <span className="font-serif-display text-lg">{label}</span>
           {score !== undefined && (
             <span
-              className="relative font-mono-tag text-xs px-1.5 py-0.5 rounded"
+              className="relative font-mono-tag text-xs px-2 py-0.5 rounded"
               style={{
                 backgroundColor: score >= 7 ? "var(--highlight-soft)" : "var(--retry-soft)",
                 color: score >= 7 ? "#8a6400" : "var(--retry)",
@@ -138,9 +138,9 @@ function RailNode({
             </span>
           )}
         </div>
-        <p className="text-xs text-[var(--ink-soft)] mt-0.5">{desc}</p>
+        <p className="text-sm text-[var(--ink-soft)] mt-0.5">{desc}</p>
         <p
-          className={`text-xs mt-1 font-mono-tag ${
+          className={`text-sm mt-1 font-mono-tag ${
             flagged ? "text-[var(--retry)]" : "text-[var(--ink-soft)]"
           }`}
         >
