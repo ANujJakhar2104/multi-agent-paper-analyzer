@@ -135,33 +135,57 @@ def key_insights(state: GraphState) -> dict:
 # ---------------------------------------------------------------------------
 
 def _review(state: GraphState, section: str, output_key: str) -> dict:
-    output = state.get(output_key)
-    prior_feedback = state.get("review_feedback", {}).get(section, "")
-    result = call_structured(
-        prompts.REVIEWER_SYSTEM,
-        prompts.reviewer_user_prompt(
-            section, output, truncate_for_context(state["paper_text"], 6000), prior_feedback
-        ),
-        ReviewResult,
-        temperature=0.0,
-    )
+    try:
+        output = state.get(output_key)
+        prior_feedback = state.get("review_feedback", {}).get(section, "")
+        
+        result = call_structured(
+            prompts.REVIEWER_SYSTEM,
+            prompts.reviewer_user_prompt(
+                section, output, truncate_for_context(state["paper_text"], 4000), prior_feedback
+            ),
+            ReviewResult,
+            temperature=0.0,
+        )
 
-    scores = dict(state.get("review_scores", {}))
-    scores[section] = result.score
-    feedback = dict(state.get("review_feedback", {}))
-    feedback[section] = result.feedback
+        scores = dict(state.get("review_scores", {}))
+        scores[section] = result.score
+        feedback = dict(state.get("review_feedback", {}))
+        feedback[section] = result.feedback
 
-    approved = result.score >= 7
-    action = "approved" if approved else "retrying"
-    trace = _log(
-        state, "Review Agent", action,
-        f"{section}: {result.feedback}", score=result.score,
-    )
-    return {
-        "review_scores": scores,
-        "review_feedback": feedback,
-        "trace": trace,
-    }
+        approved = result.score >= 7
+        action = "approved" if approved else "retrying"
+        trace = _log(
+            state, "Review Agent", action,
+            f"{section}: {result.feedback}", score=result.score,
+        )
+        
+        return {
+            "review_scores": scores,
+            "review_feedback": feedback,
+            "trace": trace,
+        }
+        
+    except Exception as e:
+        error_msg = f"ERROR: {str(e)}"
+        
+        # Return a failing score so the LangGraph retry loop handles it gracefully
+        scores = dict(state.get("review_scores", {}))
+        scores[section] = 1
+        
+        feedback = dict(state.get("review_feedback", {}))
+        feedback[section] = "Review failed due to API error."
+        
+        trace = _log(
+            state, "Review Agent", "error",
+            error_msg, score=1,
+        )
+        
+        return {
+            "review_scores": scores,
+            "review_feedback": feedback,
+            "trace": trace,
+        }
 
 
 def review_analysis(state: GraphState) -> dict:

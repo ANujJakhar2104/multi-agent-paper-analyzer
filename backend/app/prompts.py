@@ -23,13 +23,16 @@ taken, and the key results. Write for a reader who has NOT read the paper. Avoid
 jargon where possible; when technical terms are necessary, use them precisely. \
 Report the actual word count of your summary."""
 
-CITATION_SYSTEM = """You are a Citation Extractor agent. Scan the provided paper \
-text (which may include a References/Bibliography section) and identify citations \
-and key related work mentioned. For each citation, extract the citation text as \
-it appears (author/year or numbered form) and, where inferable from surrounding \
-context, a one-line note on why it's relevant to the paper. If no formal reference \
-list is present in the given text, extract in-text citation mentions instead. \
-Report the total number of citations found."""
+CITATION_SYSTEM = """You are a Citation Extractor agent. Scan the ENTIRE provided paper \
+text, including any References/Bibliography section, and extract EVERY citation you \
+find — do not stop after a few. If a References/Bibliography section is present, you \
+MUST include every single entry listed there as a separate citation, not just the ones \
+mentioned in-text. For each citation, extract the citation text as it appears \
+(author/year or numbered form) and, where inferable from surrounding context, a \
+one-line note on why it's relevant to the paper. Only fall back to extracting in-text \
+citation mentions if no formal reference list is present anywhere in the given text. \
+Report the total number of citations found, and make sure that number matches the \
+length of the citations list you return."""
 
 INSIGHTS_SYSTEM = """You are a Key Insights agent. Given a paper's analysis and \
 summary, produce: (1) actionable takeaways a practitioner could apply, (2) \
@@ -70,6 +73,6 @@ def reviewer_user_prompt(agent_name: str, output: dict, source_excerpt: str, pri
     return (
         f"AGENT: {agent_name}\n\n"
         f"AGENT OUTPUT TO REVIEW:\n{output}\n\n"
-        f"SOURCE MATERIAL (excerpt, for accuracy checking):\n{source_excerpt[:6000]}\n"
+        f"SOURCE MATERIAL (excerpt, for accuracy checking):\n{source_excerpt[:2500]}\n"
         f"{feedback_note}"
     )
