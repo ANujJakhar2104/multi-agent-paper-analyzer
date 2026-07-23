@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Agent System Architecture</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #fcfbf7;
+            color: #1e293b;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Control Bar */
+        .controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+            background: #ffffff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border: 1px solid #e2e8f0;
+        }
+
+        .btn {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .btn:hover {
+            background: #6366f1;
+            color: #ffffff;
+            border-color: #6366f1;
+        }
+
+        /* Canvas Area */
+        #viewport {
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #viewport:active {
+            cursor: grabbing;
+        }
+
+        #diagram {
+            transform-origin: center center;
+            transition: transform 0.1s ease-out;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+            min-width: 800px;
+        }
+
+        /* Node Styling */
+        .node {
+            background: #ffffff;
+            border: 2px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 16px 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            text-align: center;
+            width: 100%;
+            max-width: 650px;
+            position: relative;
+        }
+
+        .node-header {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 4px;
+        }
+
+        .node-sub {
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        .frontend-node { border-color: #3b82f6; background: #eff6ff; }
+        .boss-node { border-color: #6366f1; background: #eef2ff; }
+        .review-node { border-color: #f59e0b; background: #fffbeb; }
+
+        /* Grid for Sub-Agents */
+        .sub-agents-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            width: 100%;
+            max-width: 750px;
+        }
+
+        .agent-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #10b981;
+            border-radius: 8px;
+            padding: 12px 16px;
+            text-align: left;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .agent-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #0f172a;
+        }
+
+        .agent-desc {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        /* Arrows and Flow Indicators */
+        .arrow {
+            font-size: 1.5rem;
+            color: #94a3b8;
+            user-select: none;
+        }
+
+        /* Loop Section */
+        .loop-box {
+            border: 2px dashed #f59e0b;
+            background: #fffdf5;
+            padding: 20px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 750px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .badge {
+            background: #fef3c7;
+            color: #b45309;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Zoom & Pan Controls -->
+    <div class="controls">
+        <button class="btn" onclick="zoomIn()">+ Zoom In</button>
+        <button class="btn" onclick="zoomOut()">- Zoom Out</button>
+        <button class="btn" onclick="resetZoom()">Reset</button>
+    </div>
+
+    <!-- Interactive Viewport -->
+    <div id="viewport">
+        <div id="diagram">
+            
+            <!-- Step 1: User / Frontend -->
+            <div class="node frontend-node">
+                <div class="node-header">1. Next.js Frontend</div>
+                <div class="node-sub">User uploads PDF / Pastes research text</div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <!-- Step 2: Boss Agent -->
+            <div class="node boss-node">
+                <div class="node-header">2. Boss Agent (Orchestrator)</div>
+                <div class="node-sub">FastAPI + LangGraph • Manages State & Delegates Tasks</div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <!-- Step 3: Sub-Agents Grid -->
+            <div class="sub-agents-grid">
+                <div class="agent-card">
+                    <div class="agent-title">Paper Analyzer</div>
+                    <div class="agent-desc">Extracts technical facts & evidence</div>
+                </div>
+                <div class="agent-card">
+                    <div class="agent-title">Summary Generator</div>
+                    <div class="agent-desc">Writes executive overview & takeaways</div>
+                </div>
+                <div class="agent-card">
+                    <div class="agent-title">Citation Extractor</div>
+                    <div class="agent-desc">Audits references & background context</div>
+                </div>
+                <div class="agent-card">
+                    <div class="agent-title">Key Insights Generator</div>
+                    <div class="agent-desc">Finds real-world uses & limitations</div>
+                </div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <!-- Step 4: Quality Control Loop -->
+            <div class="loop-box">
+                <span class="badge">Quality Control Gate</span>
+                <div class="node review-node" style="max-width: 100%;">
+                    <div class="node-header">Review Agent (Peer Reviewer)</div>
+                    <div class="node-sub">Evaluates outputs from 1 to 10 for Accuracy & Clarity</div>
+                </div>
+                <div style="display: flex; gap: 40px; font-size: 0.85rem; font-weight: 600; margin-top: 4px;">
+                    <span style="color: #10b981;">✓ Score ≥ 7: Approve & Pass</span>
+                    <span style="color: #ef4444;">↻ Score &lt; 7: Auto-Retry with Feedback</span>
+                </div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <!-- Step 5: Final Research Brief -->
+            <div class="node frontend-node">
+                <div class="node-header">3. Research Brief Display</div>
+                <div class="node-sub">Lab Notebook View + Reviewer Grade Card</div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Zoom & Drag Script -->
+    <script>
+        let scale = 1;
+        let pointX = 0;
+        let pointY = 0;
+        let startX = 0;
+        let startY = 0;
+        let isDragging = false;
+
+        const viewport = document.getElementById('viewport');
+        const diagram = document.getElementById('diagram');
+
+        function updateTransform() {
+            diagram.style.transform = `translate(${pointX}px, ${pointY}px) scale(${scale})`;
+        }
+
+        function zoomIn() {
+            scale = Math.min(scale + 0.15, 2.5);
+            updateTransform();
+        }
+
+        function zoomOut() {
+            scale = Math.max(scale - 0.15, 0.5);
+            updateTransform();
+        }
+
+        function resetZoom() {
+            scale = 1;
+            pointX = 0;
+            pointY = 0;
+            updateTransform();
+        }
+
+        // Mouse Wheel Zooming
+        viewport.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const xs = (e.clientX - pointX) / scale;
+            const ys = (e.clientY - pointY) / scale;
+            
+            const delta = -e.deltaY;
+            if (delta > 0) {
+                scale = Math.min(scale * 1.1, 2.5);
+            } else {
+                scale = Math.max(scale / 1.1, 0.5);
+            }
+            
+            updateTransform();
+        });
+
+        // Click & Drag Panning
+        viewport.addEventListener('mousedown', (e) => {
+            if (e.target.tagName === 'BUTTON') return;
+            isDragging = true;
+            startX = e.clientX - pointX;
+            startY = e.clientY - pointY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            pointX = e.clientX - startX;
+            pointY = e.clientY - startY;
+            updateTransform();
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+    </script>
+</body>
+</html>

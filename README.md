@@ -6,12 +6,10 @@ summary, citations, and practical takeaways — with an automated Review
 Agent that scores every section and triggers retries when quality falls
 below threshold.
 
-Built for the Vilambo AI Agent Developer Intern technical assignment.
-
 - **Framework:** LangGraph (state-based multi-agent workflow)
 - **LLM:** Groq (`llama-3.3-70b-versatile`)
 - **Backend:** FastAPI
-- **Frontend:** Next.js 14 (optional bonus UI)
+- **Frontend:** Next.js 14
 
 ## Architecture
 
@@ -57,19 +55,18 @@ graph TD;
 | **Paper Analyzer** | Extracts problem statement, methodology, experiments, key findings, and metadata (title/authors/year/venue). |
 | **Summary Generator** | Writes a 150–200 word executive summary from the analysis. |
 | **Citation Extractor** | Finds and organizes citations/references from the paper text. |
-| **Key Insights** *(bonus)* | Derives practical takeaways, applications, and limitations from the analysis + summary. |
+| **Key Insights** | Derives practical takeaways, applications, and limitations from the analysis + summary. |
 | **Review Agent** | Scores each sub-agent's output 1–10 on accuracy, completeness, and clarity. Score ≥ 7 → approved and the pipeline moves on. Score < 7 → the specific agent retries with the reviewer's feedback appended to its next prompt, up to **2 retries per agent** (3 attempts total). If retries are exhausted, the pipeline proceeds anyway with the low score visibly flagged in the trace and final brief, rather than stalling. |
 
 ### Why this shape
 
-The brief's own sample diagram is sequential (analyzer → summary →
-citations → insights, each gated by review), and I kept it that way rather
-than fanning the three post-analysis agents out in parallel. Sequential
-execution makes the retry bookkeeping and the "did section X's fix actually
-land" feedback loop trivial to reason about and to show live in the UI. A
-natural next step (see Limitations) is running Summary/Citations/Insights
-concurrently once each has its own review gate, since none of them depend
-on each other — only on the approved analysis.
+Execution is sequential (analyzer → summary → citations → insights, each
+gated by review) rather than fanning the three post-analysis agents out in
+parallel. Sequential execution makes the retry bookkeeping and the "did
+section X's fix actually land" feedback loop trivial to reason about and to
+show live in the UI. A natural next step (see Limitations) is running
+Summary/Citations/Insights concurrently once each has its own review gate,
+since none of them depend on each other — only on the approved analysis.
 
 ### State schema
 
@@ -92,7 +89,7 @@ backend/
     main.py             # FastAPI app: /api/analyze, /api/jobs/{id}
   requirements.txt
   .env.example
-frontend/               # Next.js 14 bonus UI (upload, live agent progress, results)
+frontend/               # Next.js 14 UI (upload, live agent progress, results)
 samples/
   sample_paper.txt                    # sample input (synthetic paper — see note below)
   sample_output_research_brief.json   # expected output shape
@@ -114,7 +111,7 @@ uvicorn app.main:app --reload --port 8000
 
 The API is now at `http://localhost:8000` (interactive docs at `/docs`).
 
-### Frontend (optional bonus UI)
+### Frontend
 
 ```bash
 cd frontend
@@ -148,8 +145,8 @@ Or with a local file: `-F "file=@/path/to/paper.pdf"`, or pasted text:
 copyright concern, while still exercising every agent — it has a real
 methodology, experiments, results with numbers, and a references section.
 `samples/sample_output_research_brief.json` shows the expected output shape
-for it. For the actual demo video, use a real paper (any arXiv PDF works,
-e.g. via its `/pdf/` URL).
+for it. For a live demo, use a real paper (any arXiv PDF works, e.g. via
+its `/pdf/` URL).
 
 ## Design notes
 
@@ -174,16 +171,18 @@ e.g. via its `/pdf/` URL).
 
 ## Known limitations
 
-- Summary/Citations/Insights run sequentially rather than in parallel —
-  correct per the assignment's own diagram, but slower than it needs to be
-  since none of the three depend on each other. Parallelizing with a
+- Summary/Citations/Insights run sequentially rather than in parallel,
+  even though none of the three depend on each other. Parallelizing with a
   proper LangGraph fan-in join is the natural next step.
 - PDF parsing assumes a text layer (via `pdfplumber`); scanned image PDFs
   without OCR will raise a clear error rather than silently returning
   empty text — no OCR fallback is implemented.
 - Job state is in-memory (`main.py`), so it doesn't survive a backend
-  restart and won't scale past a single process — fine for this
-  assignment's scope, would move to Redis (already in the suggested
-  stack) for anything longer-lived.
+  restart and won't scale past a single process — would move to Redis for
+  anything longer-lived.
 - No streaming token-by-token output; the UI polls job status every 1.5s,
   which is simple and reliable but not as snappy as SSE/websockets would be.
+- Groq's free tier caps requests at 12,000 tokens/minute, which a long
+  paper plus eight sequential agent calls can approach; retry/backoff
+  handles it, but a paid tier or batching calls would make this smoother
+  at scale.
