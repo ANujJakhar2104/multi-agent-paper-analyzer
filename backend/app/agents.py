@@ -1,10 +1,3 @@
-"""
-Node functions for the LangGraph workflow. Each function takes the
-current GraphState and returns a partial-state update (LangGraph merges
-dict returns into state). Nodes are intentionally thin: they build a
-prompt, call the LLM via llm_client.call_structured, log to the trace,
-and return. All orchestration/branching logic lives in graph.py.
-"""
 from __future__ import annotations
 
 import logging
@@ -88,7 +81,7 @@ def paper_analyzer(state: GraphState) -> dict:
             PaperAnalysis,
         )
         return {"analysis": result.model_dump(), "trace": trace, "retry_counts": counts, "current_node": "review_analysis"}
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc: 
         trace = _log(state, "Paper Analyzer", "running", f"ERROR: {exc}")
         return {"trace": trace, "error": str(exc), "retry_counts": counts, "current_node": "review_analysis"}
 

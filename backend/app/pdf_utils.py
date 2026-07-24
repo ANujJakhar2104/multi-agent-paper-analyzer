@@ -24,7 +24,7 @@ MIN_VIABLE_CHARS = 500  # below this, treat extraction as failed
 
 def clean_text(text: str) -> str:
     """Collapse excessive whitespace/hyphenation artifacts from PDF extraction."""
-    text = re.sub(r"-\n(?=\w)", "", text)          # de-hyphenate line breaks
+    text = re.sub(r"-\n(?=\w)", "", text)         
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
@@ -65,7 +65,6 @@ async def fetch_pdf_from_url(url: str) -> bytes:
         return resp.content
 
 
-# Find this function in agents.py and update the limit to 16000
 def truncate_for_context(text: str, limit: int = 100000) -> str:
     if len(text) <= limit:
         return text
