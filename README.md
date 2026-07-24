@@ -1,15 +1,13 @@
-# AI-Powered Research Paper Analyzer
+# Multi-Agent Research Paper Analyzer
 
-A multi-agent system that reads a research paper and produces a structured
-research brief — problem statement, methodology, findings, an executive
-summary, citations, and practical takeaways — with an automated Review
-Agent that scores every section and triggers retries when quality falls
-below threshold.
+A multi-agent AI system that ingests research papers and produces a structured research brief — problem statement, methodology, findings, an executive summary, literature context, and actionable takeaways — governed by an automated **Review Agent** that grades every section and executes auto-retries when quality falls below threshold.
 
 - **Framework:** LangGraph (state-based multi-agent workflow)
-- **LLM:** Groq (`llama-3.3-70b-versatile`)
-- **Backend:** FastAPI
-- **Frontend:** Next.js 14
+- **LLM Engine:** Google Gemini API (`gemini-2.0-flash` / `gemini-3.5-flash`) via LangChain
+- **Backend:** FastAPI (Python 3.10+)
+- **Frontend:** Next.js 14, Tailwind CSS
+
+---
 
 ## Architecture
 
@@ -47,142 +45,93 @@ graph TD;
 	classDef last fill:#bfb6fc
 ```
 
-### Agent roles
+## Agent Roles
 
 | Agent | Role |
 |---|---|
-| **Boss Agent** (`boss_start`, `boss_combine`) | Orchestrator. Kicks off the pipeline, initializes retry/score tracking, and assembles the final research brief once every section is approved. |
-| **Paper Analyzer** | Extracts problem statement, methodology, experiments, key findings, and metadata (title/authors/year/venue). |
-| **Summary Generator** | Writes a 150–200 word executive summary from the analysis. |
-| **Citation Extractor** | Finds and organizes citations/references from the paper text. |
-| **Key Insights** | Derives practical takeaways, applications, and limitations from the analysis + summary. |
-| **Review Agent** | Scores each sub-agent's output 1–10 on accuracy, completeness, and clarity. Score ≥ 7 → approved and the pipeline moves on. Score < 7 → the specific agent retries with the reviewer's feedback appended to its next prompt, up to **2 retries per agent** (3 attempts total). If retries are exhausted, the pipeline proceeds anyway with the low score visibly flagged in the trace and final brief, rather than stalling. |
+| **Boss Agent** (boss_start, boss_combine) | Orchestrator. Kicks off the graph execution, manages job state, coordinates UI updates, and assembles the final brief once all sections are approved. |
+| **Paper Analyzer** | Deep technical scanner that extracts methodology, experimental setups, datasets, baseline comparisons, and empirical findings. |
+| **Summary Generator** | Synthesizes an executive overview and distills 3–5 bulleted core findings without losing technical precision. |
+| **Citation Extractor** | Audits references and maps out foundational papers, frameworks, and benchmark datasets used by the authors. |
+| **Key Insights** | Derives practical real-world takeaways, engineering/software applications, and implicit limitations or edge cases. |
+| **Review Agent** | Quality Control Gatekeeper. Evaluates each sub-agent's output on a scale of 1–10. Score ≥ 7 → approved. Score < 7 → re-prompts the sub-agent with specific feedback (up to 2 retries per agent). If retries are exhausted, the pipeline proceeds with the low score visibly flagged. |
 
-### Why this shape
-
-Execution is sequential (analyzer → summary → citations → insights, each
-gated by review) rather than fanning the three post-analysis agents out in
-parallel. Sequential execution makes the retry bookkeeping and the "did
-section X's fix actually land" feedback loop trivial to reason about and to
-show live in the UI. A natural next step (see Limitations) is running
-Summary/Citations/Insights concurrently once each has its own review gate,
-since none of them depend on each other — only on the approved analysis.
-
-### State schema
-
-Defined in `backend/app/state.py` — `paper_text`, per-agent output dicts,
-`review_scores`, `review_feedback` (used to re-prompt a retrying agent with
-exactly what to fix), `retry_counts`, and a `trace` log the UI polls for
-live progress.
-
-## Repo layout
+## Repository Layout
 
 ```
 backend/
   app/
-    state.py       # GraphState schema + Pydantic structured-output models
-    pdf_utils.py    # PDF/URL text extraction, context-window truncation
-    llm_client.py   # Groq call wrapper: JSON-mode structured outputs, retry/backoff
-    prompts.py       # System prompts per agent
-    agents.py         # Node functions (one per agent)
-    graph.py           # LangGraph StateGraph wiring + conditional routing
-    main.py             # FastAPI app: /api/analyze, /api/jobs/{id}
+    state.py        # GraphState schema + Pydantic structured-output models
+    pdf_utils.py    # PDF/URL text extraction & head-tail context truncation
+    llm_client.py   # Gemini call wrapper: Pydantic structured outputs & retries
+    prompts.py      # System and user prompts for each agent
+    agents.py       # LangGraph node functions with try/except error shielding
+    graph.py        # LangGraph StateGraph wiring & conditional review routing
+    main.py         # FastAPI application (/api/analyze, /api/jobs/{id})
   requirements.txt
   .env.example
-frontend/               # Next.js 14 UI (upload, live agent progress, results)
+frontend/           # Next.js 14 UI (Hero, upload workspace, live pipeline, research brief)
 samples/
-  sample_paper.txt                    # sample input (synthetic paper — see note below)
-  sample_output_research_brief.json   # expected output shape
-architecture.mmd        # raw mermaid source for the diagram above
+  sample_paper.txt  # Synthetic test paper for local validation
+architecture.html   # Standalone interactive zoom/pan architecture diagram
 ```
 
-## Setup
+## Setup & Execution
 
-### Backend
+### 1. Backend Setup
 
 ```bash
 cd backend
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python -m venv .venv
+
+# Activate Virtual Environment
+source .venv/bin/activate       # On Windows: .venv\Scripts\activate
+
 pip install -r requirements.txt
 cp .env.example .env
-# edit .env and add your GROQ_API_KEY (free key: https://console.groq.com/keys)
+```
+
+Add your free Gemini API key to `backend/.env`:
+
+```ini
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-2.0-flash
+```
+
+Launch the FastAPI server:
+
+```bash
 uvicorn app.main:app --reload --port 8000
 ```
 
-The API is now at `http://localhost:8000` (interactive docs at `/docs`).
+API interactive documentation will be available at http://localhost:8000/docs.
 
-### Frontend
+### 2. Frontend Setup
 
 ```bash
 cd frontend
 npm install
-cp .env.local.example .env.local   # points NEXT_PUBLIC_API_BASE at the backend
 npm run dev
 ```
 
-Open `http://localhost:3000`, choose Upload PDF / PDF URL / Paste text, and
-run the crew. The left panel shows each agent's live status, review score,
-and retry count; the right panel renders the finished brief once it's done.
+Open http://localhost:3000 in your browser.
 
-### Backend only (no UI)
+Click "Try it out ↓" to scroll straight to the interactive workspace.
 
-```bash
-curl -X POST http://localhost:8000/api/analyze \
-  -F "url=https://arxiv.org/pdf/2005.11401"
-# -> {"job_id": "...", "status": "queued", ...}
+Upload a research PDF, provide a PDF URL (e.g., arXiv link), or paste text directly.
 
-curl http://localhost:8000/api/jobs/<job_id>
-# poll until "status": "done"
-```
+Watch the live Pipeline Panel reflect node progress, active statuses, scores, and friendly error traces in real-time.
 
-Or with a local file: `-F "file=@/path/to/paper.pdf"`, or pasted text:
-`-F "text=..."`.
+## Core Technical Features
 
-## Sample input/output
+- **Pydantic Structured Outputs:** Every agent call utilizes LangChain's native Pydantic binding (`with_structured_output`), enforcing strict JSON schemas for predictable rendering on the UI.
+- **Node-Level Fault Tolerance:** Every agent node in `agents.py` is wrapped in `try...except` exception handling. If an LLM call fails or hits a rate limit, the node catches the error, logs a clean message to the trace, and returns a safe fallback score (1/10) to let LangGraph retry gracefully rather than crashing the process.
+- **Smart Context Truncation:** `truncate_for_context` preserves both the head (abstract, introduction, methodology) and tail (conclusion, references) of long PDFs so Citation Extraction never loses its source context.
+- **User-Friendly Error Sanitization:** Technical exceptions (API keys missing, scanned PDFs without OCR, API timeouts) are intercepted by `friendlyError()` on the frontend, hiding raw terminal stack traces behind clean, actionable alert banners.
+- **Grade Card Research Brief:** Features a lab-notebook aesthetic with numbered sections, color-coded insight pillars (Takeaways / Applications / Limitations), and progress bars showing the exact scores awarded by the Review Agent.
 
-`samples/sample_paper.txt` is a **synthetic** paper written for this repo
-(not a real publication) so it can be committed and shared without any
-copyright concern, while still exercising every agent — it has a real
-methodology, experiments, results with numbers, and a references section.
-`samples/sample_output_research_brief.json` shows the expected output shape
-for it. For a live demo, use a real paper (any arXiv PDF works, e.g. via
-its `/pdf/` URL).
+## Known Limitations & Future Work
 
-## Design notes
-
-- **Structured outputs:** every agent call uses Groq's JSON mode with a
-  Pydantic schema (`state.py`) injected into the system prompt and
-  validated on the way back (`llm_client.py`). One self-correction round
-  trip is allowed if the JSON doesn't validate before falling back to
-  retry/backoff.
-- **Error handling:** `llm_client.call_structured` retries transient
-  Groq API errors and rate limits with exponential backoff (3 attempts).
-  The Paper Analyzer node also catches and logs failures into the trace
-  rather than crashing the whole job, so a bad first call is visible to
-  the user instead of silently hanging.
-- **Context management:** `pdf_utils.truncate_for_context` keeps the head
-  (problem/methods/results) and tail (references, needed by the Citation
-  Extractor) of long papers rather than naively truncating from the end,
-  so long PDFs don't cost the Citation Extractor its source material.
-- **Review feedback loop:** on a retry, the reviewer's prior feedback is
-  passed back into the agent's next prompt (`review_feedback` in state),
-  and the *next* review call is told this is a retry so it can verify the
-  specific issue was actually fixed rather than re-scoring from scratch.
-
-## Known limitations
-
-- Summary/Citations/Insights run sequentially rather than in parallel,
-  even though none of the three depend on each other. Parallelizing with a
-  proper LangGraph fan-in join is the natural next step.
-- PDF parsing assumes a text layer (via `pdfplumber`); scanned image PDFs
-  without OCR will raise a clear error rather than silently returning
-  empty text — no OCR fallback is implemented.
-- Job state is in-memory (`main.py`), so it doesn't survive a backend
-  restart and won't scale past a single process — would move to Redis for
-  anything longer-lived.
-- No streaming token-by-token output; the UI polls job status every 1.5s,
-  which is simple and reliable but not as snappy as SSE/websockets would be.
-- Groq's free tier caps requests at 12,000 tokens/minute, which a long
-  paper plus eight sequential agent calls can approach; retry/backoff
-  handles it, but a paid tier or batching calls would make this smoother
-  at scale.
+- **Sequential Execution:** Agents currently run sequentially to make state transitions and retry logs easy to trace visually. A natural performance upgrade is parallelizing the Summary, Citation, and Key Insights nodes after the Paper Analyzer completes.
+- **Text-Only PDF Layer:** PDF extraction uses `pdfplumber`, which requires an embedded text layer. Scanned, image-only PDFs raise a clean notification suggesting OCR pre-processing.
+- **In-Memory Job Storage:** Jobs are tracked in FastAPI memory (`main.py`) for speed during testing. In multi-server production environments, state persistence can be migrated to Redis or PostgreSQL.
